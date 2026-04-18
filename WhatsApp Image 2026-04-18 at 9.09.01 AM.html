@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SPECTRA | Digital Asset Intelligence System for Sports Media</title>
+    <!-- Google Fonts & Font Awesome 6 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800;14..32,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js for advanced heatmap & analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0c15;
+            overflow-x: hidden;
+            color: #f0f3fa;
+        }
+
+        /* Dynamic gradient background with moving particles */
+        .bg-aurora {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, #0b1120, #03050b);
+            z-index: -2;
+        }
+        .bg-aurora::before {
+            content: "";
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 40%, rgba(0, 255, 255, 0.08), transparent 60%);
+            animation: auroraMove 24s infinite alternate;
+            z-index: -1;
+            pointer-events: none;
+        }
+        @keyframes auroraMove {
+            0% { transform: translate(0%, 0%) rotate(0deg); opacity: 0.3; }
+            100% { transform: translate(8%, 6%) rotate(3deg); opacity: 0.7; }
+        }
+
+        /* Glassmorphism enhanced */
+        .glass-panel {
+            background: rgba(12, 20, 35, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            border: 1px solid rgba(0, 230, 250, 0.25);
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(0, 255, 255, 0.1) inset;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .glass-panel:hover {
+            border-color: rgba(0, 230, 250, 0.65);
+            box-shadow: 0 25px 40px -12px rgba(0, 180, 255, 0.25);
+            transform: translateY(-2px);
+        }
+        .neon-glow {
+            text-shadow: 0 0 12px cyan, 0 0 4px #0ff;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0, 30, 45, 0.8), rgba(0, 10, 20, 0.9));
+            border-radius: 1.5rem;
+            border-left: 3px solid #0ff;
+        }
+        button {
+            background: linear-gradient(95deg, #0e2a3b, #021a24);
+            border: none;
+            border-radius: 2rem;
+            padding: 0.7rem 1.6rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(0,255,200,0.3);
+            letter-spacing: 0.3px;
+        }
+        button:hover {
+            background: linear-gradient(95deg, #164a62, #022b38);
+            border-color: cyan;
+            transform: scale(1.02);
+            box-shadow: 0 0 14px rgba(0,255,200,0.4);
+        }
+        .pill-badge {
+            background: rgba(0, 200, 255, 0.15);
+            border-radius: 40px;
+            padding: 0.2rem 0.8rem;
+            font-size: 0.7rem;
+            font-weight: 500;
+            border: 1px solid rgba(0,255,255,0.4);
+        }
+        .risk-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .risk-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0ff, #f0f);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        @keyframes pulse-border {
+            0% { border-color: rgba(0, 255, 255, 0.3); box-shadow: 0 0 0 0 rgba(0,255,255,0.2);}
+            100% { border-color: rgba(0, 255, 255, 0.8); box-shadow: 0 0 0 6px rgba(0,255,255,0);}
+        }
+        .live-indicator {
+            animation: pulse-border 1.8s infinite;
+            border-radius: 2rem;
+        }
+        .log-line {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid rgba(0,255,255,0.1);
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: cyan;
+            border-radius: 10px;
+        }
+        .blink-text {
+            animation: blink 1.2s step-start infinite;
+        }
+        @keyframes blink {
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+<div class="bg-aurora"></div>
+
+<main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-10">
+    <!-- Header with brand and status -->
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
+        <div class="flex items-center gap-3">
+            <div class="text-4xl"><i class="fas fa-shield-halos text-cyan-400"></i></div>
+            <div>
+                <span class="text-2xl md:text-3xl font-black tracking-tight">SPECTRA<span class="text-cyan-300">|AI</span></span>
+                <div class="text-[11px] text-cyan-300/70">Digital Asset Intelligence · Sports Integrity</div>
+            </div>
+        </div>
+        <div class="flex gap-3 flex-wrap">
+            <div class="pill-badge flex items-center gap-1"><i class="fas fa-fingerprint text-xs"></i> Multi-Layer WM</div>
+            <div class="pill-badge flex items-center gap-1"><i class="fas fa-dna"></i> DNA Fingerprint</div>
+            <div class="pill-badge flex items-center gap-1 live-indicator"><i class="fas fa-circle text-green-400 text-[8px]"></i> Live Shield</div>
+        </div>
+    </div>
+
+    <!-- Hero section -->
+    <div class="glass-panel p-6 md:p-8 mb-12 text-center md:text-left">
+        <div class="grid md:grid-cols-2 gap-8 items-center">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-black leading-tight">Protecting the <span class="text-cyan-300 neon-glow">Integrity</span><br>of Digital Sports Media</h1>
+                <p class="text-gray-300 mt-4 max-w-lg">AI-driven watermarking, content DNA, and autonomous takedown agents that identify, track, and act against unauthorized use across the global internet.</p>
+                <div class="flex gap-3 mt-6">
+                    <button id="simulateLeakBtnMain"><i class="fas fa-bolt"></i> Simulate Leak Event</button>
+                    <button id="verifyGlobalBtn"><i class="fas fa-globe"></i> Global Scan Status</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="stat-card p-4 text-center">
+                    <i class="fas fa-chart-line text-cyan-400 text-2xl"></i>
+                    <div class="text-2xl font-bold mt-1" id="globalTracked">2.84M</div>
+                    <div class="text-xs text-gray-400">Assets Fingerprinted</div>
+                </div>
+                <div class="stat-card p-4 text-center">
+                    <i class="fas fa-bug text-red-400 text-2xl"></i>
+                    <div class="text-2xl font-bold mt-1" id="globalInfringements">18.4k</div>
+                    <div class="text-xs text-gray-400">Infringements (24h)</div>
+                </div>
+                <div class="stat-card p-4 text-center">
+                    <i class="fas fa-robot text-cyan-400 text-2xl"></i>
+                    <div class="text-2xl font-bold mt-1" id="globalTakedown">16.2k</div>
+                    <div class="text-xs text-gray-400">Auto-Takedowns</div>
+                </div>
+                <div class="stat-card p-4 text-center">
+                    <i class="fas fa-charging-station text-yellow-400 text-2xl"></i>
+                    <div class="text-2xl font-bold mt-1" id="anomalyCount">143</div>
+                    <div class="text-xs text-gray-400">Propagation Anomalies</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Dashboard: Heatmap + Leak Attribution Engine -->
+    <div class="grid lg:grid-cols-3 gap-8 mb-12">
+        <!-- Left: Risk Heatmap -->
+        <div class="lg:col-span-2 glass-panel p-5">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold flex items-center gap-2"><i class="fas fa-fire text-red-400"></i> Content Risk Heatmap</h2>
+                <span class="text-xs bg-black/40 px-3 py-1 rounded-full"><i class="fas fa-chart-simple"></i> Real-time propagation velocity</span>
+            </div>
+            <div class="h-64 w-full">
+                <canvas id="riskHeatmapCanvas" class="w-full h-full rounded-xl"></canvas>
+            </div>
+            <div class="mt-4 flex justify-between text-xs text-cyan-200/70">
+                <span><i class="fas fa-map-pin text-red-300"></i> High-risk zones: SE Asia, Eastern Europe, LATAM</span>
+                <span><i class="fas fa-waveform"></i> Meme mutation detected: +32%</span>
+            </div>
+        </div>
+
+        <!-- Right: Leak Source Attribution Engine with live feed -->
+        <div class="glass-panel p-5 flex flex-col">
+            <h2 class="text-xl font-bold flex items-center gap-2"><i class="fas fa-microchip text-cyan-300"></i> Leak Attribution Engine</h2>
+            <p class="text-xs text-gray-400 mb-3">Forensic watermarking + behavioral fingerprinting per licensee</p>
+            <div class="space-y-3 flex-1">
+                <div class="bg-black/40 p-3 rounded-xl border-l-4 border-cyan-400">
+                    <div class="flex justify-between text-sm"><span class="font-bold">🏀 NBA Finals G7</span><span class="text-cyan-300 font-mono">Partner: "EMEA_Broadcast"</span></div>
+                    <div class="text-[11px] text-gray-400">Watermark variant: L7-H9S · Geo-cluster: London, Paris</div>
+                </div>
+                <div class="bg-black/40 p-3 rounded-xl border-l-4 border-yellow-400">
+                    <div class="flex justify-between text-sm"><span class="font-bold">⚽ UCL Final Highlights</span><span class="text-yellow-300 font-mono">Distributor: "LatAm_Stream"</span></div>
+                    <div class="text-[11px] text-gray-400">Audio fingerprint mismatch · Early access anomaly</div>
+                </div>
+                <div id="attributionDynamicLog" class="bg-black/50 rounded-xl p-3 h-32 overflow-y-auto text-[11px] font-mono">
+                    <div class="text-green-300">✓ System online · 9 layers active</div>
+                    <div class="text-cyan-200">> Watermark L2 survived 4K re-encode on X</div>
+                    <div class="text-yellow-200">⚠️ New leak candidate — tracing watermark origin...</div>
+                </div>
+            </div>
+            <button id="forceAttributionBtn" class="mt-3 text-sm w-full"><i class="fas fa-search"></i> Run Deep Attribution Scan</button>
+        </div>
+    </div>
+
+    <!-- 4 Core Technologies Showcase -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div class="glass-panel p-5 text-center group transition-all">
+            <i class="fas fa-layer-group text-3xl text-cyan-300 mb-3"></i>
+            <h3 class="font-bold text-lg">Invisible Multi-Layer WM</h3>
+            <p class="text-xs text-gray-300 mt-1">Spatial, audio spectrum & metadata — survives compression, cropping & transcoding.</p>
+            <div class="mt-2 text-green-300 text-xs"><i class="fas fa-check-circle"></i> Adaptive per channel</div>
+        </div>
+        <div class="glass-panel p-5 text-center">
+            <i class="fas fa-dna text-3xl text-cyan-300 mb-3"></i>
+            <h3 class="font-bold text-lg">Content DNA Fingerprint</h3>
+            <p class="text-xs text-gray-300 mt-1">Perceptual hashing, motion vectors, crowd noise → Memes, GIFs, cropped clips still detected.</p>
+        </div>
+        <div class="glass-panel p-5 text-center">
+            <i class="fas fa-brain text-3xl text-cyan-300 mb-3"></i>
+            <h3 class="font-bold text-lg">Meme Mutation AI</h3>
+            <p class="text-xs text-gray-300 mt-1">Semantic similarity, overlays, commentary text — beyond pixel matching.</p>
+        </div>
+        <div class="glass-panel p-5 text-center">
+            <i class="fas fa-gavel text-3xl text-cyan-300 mb-3"></i>
+            <h3 class="font-bold text-lg">Autonomous Takedown Agent</h3>
+            <p class="text-xs text-gray-300 mt-1">DMCA generation + Platform APIs (YouTube, X, IG) + compliance tracking.</p>
+        </div>
+    </div>
+
+    <!-- Blockchain Ledger + Anomaly Detection -->
+    <div class="grid md:grid-cols-2 gap-8 mb-12">
+        <div class="glass-panel p-6">
+            <div class="flex items-center gap-3 border-b border-cyan-800 pb-3 mb-4">
+                <i class="fas fa-link text-2xl text-cyan-300"></i>
+                <h2 class="text-xl font-bold">Blockchain Ownership Ledger</h2>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div class="flex justify-between"><span>🏆 Asset ID: <span class="font-mono">NBA_FINALS_G7_4K</span></span><span class="font-mono text-cyan-300">0x3a2f...c91d</span></div>
+                <div class="flex justify-between"><span>⏱ Origin Timestamp (Proof)</span><span>2025-06-12T21:04:32Z</span></div>
+                <div class="flex justify-between"><span>🔑 Rights Holder</span><span class="text-green-300">NBA League Verified ✓</span></div>
+                <div class="risk-bar mt-2"><div class="risk-fill" style="width: 100%"></div></div>
+                <button id="verifyLedgerBtn" class="w-full mt-3"><i class="fas fa-certificate"></i> Instant Ownership Verification</button>
+                <div id="ledgerToast" class="text-cyan-300 text-xs hidden bg-black/40 p-2 rounded-lg mt-2">✅ Verified on distributed ledger. Fingerprint match: 99.99%</div>
+            </div>
+        </div>
+        <div class="glass-panel p-6">
+            <div class="flex items-center gap-3 border-b border-cyan-800 pb-3 mb-4">
+                <i class="fas fa-chart-simple text-2xl text-cyan-300"></i>
+                <h2 class="text-xl font-bold">Propagation Anomaly Detection</h2>
+            </div>
+            <div class="space-y-3">
+                <div class="flex justify-between"><span>📈 Baseline Velocity</span><span>~340 shares/min</span></div>
+                <div class="flex justify-between text-red-300"><span><i class="fas fa-exclamation-triangle"></i> Unknown Domain Spike</span><span>+890% (flagged)</span></div>
+                <div class="flex justify-between"><span>⏳ Early Leak Detection</span><span class="text-yellow-300">6h before official release</span></div>
+                <div id="anomalyAlertBox" class="bg-red-950/40 p-2 rounded-lg text-xs border border-red-500/30">🚨 Unusual geographic cluster: South America + SEA — coordinated piracy ring detected.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Takedown Feed & Edge Monitoring -->
+    <div class="glass-panel p-6 mb-12">
+        <div class="flex flex-wrap justify-between items-center border-b border-cyan-800 pb-3 mb-5">
+            <h2 class="text-xl font-bold"><i class="fas fa-tower-broadcast text-cyan-300 mr-2"></i> Autonomous Takedown Agent + Fan-Side Signals</h2>
+            <div class="pill-badge"><i class="fas fa-mobile-alt"></i> Opt-in Mobile SDK: 284k active</div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-black/30 rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-green-300 mb-2"><i class="fas fa-robot"></i> <span class="font-semibold">AI Enforcement Feed</span></div>
+                <div id="liveTakedownFeed" class="h-36 overflow-y-auto space-y-1 text-[11px] font-mono">
+                    <div>> [YouTube] "Crazy dunk final" → DMCA notice sent ✅</div>
+                    <div>> [X/Twitter] Meme video matched DNA (93%) → takedown queued</div>
+                    <div>> [Telegram] Private channel reported via API bridge</div>
+                    <div>> Compliance rate: 96.4% within 2h</div>
+                </div>
+            </div>
+            <div class="bg-black/30 rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-cyan-300 mb-2"><i class="fas fa-chart-line"></i> <span class="font-semibold">Edge Monitoring (Fan SDK)</span></div>
+                <div class="text-xs space-y-2">
+                    <div><i class="fas fa-users"></i> Opt-in devices: 284,392 sensors active</div>
+                    <div class="flex justify-between"><span>Screen-record attempts (last hour):</span><span id="screenRecordCount" class="text-yellow-300 font-bold">47</span></div>
+                    <div class="risk-bar"><div class="risk-fill" style="width: 68%"></div></div>
+                    <div class="text-[11px] text-gray-400">Privacy-first anomaly detection • flagged & watermarked in real-time</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-gray-500 text-xs py-6 border-t border-white/5">
+        <i class="fas fa-shield-halos text-cyan-400"></i> SPECTRA | AI — Identify · Track · Act · Real-time Digital Asset Intelligence for Sports Media
+    </footer>
+</main>
+
+<script>
+    // ------------------- REAL-TIME SIMULATION ENGINE -------------------
+    let trackedAssets = 2840000;
+    let infringements = 18400;
+    let takedowns = 16200;
+    let anomaliesCount = 143;
+    let screenRecords = 47;
+
+    // DOM elements
+    const trackedEl = document.getElementById('globalTracked');
+    const infringEl = document.getElementById('globalInfringements');
+    const takedownEl = document.getElementById('globalTakedown');
+    const anomalyEl = document.getElementById('anomalyCount');
+    const screenRecordEl = document.getElementById('screenRecordCount');
+    const attributionLogDiv = document.getElementById('attributionDynamicLog');
+    const takedownFeed = document.getElementById('liveTakedownFeed');
+    const anomalyBox = document.getElementById('anomalyAlertBox');
+
+    // Helper: Add log to attribution engine
+    function addAttributionLog(msg, type = 'info') {
+        const div = document.createElement('div');
+        if (type === 'alert') div.className = 'text-yellow-300';
+        else if (type === 'danger') div.className = 'text-red-300';
+        else div.className = 'text-cyan-200';
+        div.innerHTML = `> ${msg}`;
+        attributionLogDiv.appendChild(div);
+        attributionLogDiv.scrollTop = attributionLogDiv.scrollHeight;
+        while (attributionLogDiv.children.length > 12) attributionLogDiv.removeChild(attributionLogDiv.firstChild);
+    }
+
+    function addTakedownLog(msg) {
+        const logDiv = document.createElement('div');
+        logDiv.innerHTML = `> ${msg}`;
+        takedownFeed.appendChild(logDiv);
+        takedownFeed.scrollTop = takedownFeed.scrollHeight;
+        while (takedownFeed.children.length > 8) takedownFeed.removeChild(takedownFeed.firstChild);
+    }
+
+    // Update counters with animation
+    function updateMetrics() {
+        trackedAssets += Math.floor(Math.random() * 180);
+        infringements += Math.floor(Math.random() * 30) - 2;
+        takedowns += Math.floor(Math.random() * 28) + 4;
+        anomaliesCount += Math.floor(Math.random() * 4) - 1;
+        if (infringements < 0) infringements = 0;
+        if (anomaliesCount < 0) anomaliesCount = 0;
+        
+        trackedEl.innerText = (trackedAssets / 1000000).toFixed(2) + 'M';
+        infringEl.innerText = (infringements / 1000).toFixed(1) + 'k';
+        takedownEl.innerText = (takedowns / 1000).toFixed(1) + 'k';
+        anomalyEl.innerText = anomaliesCount;
+        
+        // Random screen recording detection
+        if (Math.random() > 0.75) {
+            screenRecords += Math.floor(Math.random() * 3);
+            screenRecordEl.innerText = screenRecords;
+            addTakedownLog(`📱 Fan SDK: screen recording attempt blocked & forensic watermark embedded.`);
+        }
+    }
+    setInterval(updateMetrics, 4200);
+
+    // ---------- RISK HEATMAP (Chart.js) with dynamic updates ----------
+    const regions = ['N. America', 'Europe', 'SE Asia', 'S. America', 'Africa', 'Oceania'];
+    let riskData = [28, 74, 92, 68, 39, 19];
+    const ctx = document.getElementById('riskHeatmapCanvas').getContext('2d');
+    let riskChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: regions, datasets: [{ label: 'Piracy Risk Index (real-time)', data: riskData, backgroundColor: 'rgba(0, 200, 255, 0.7)', borderColor: '#0ff', borderWidth: 1, borderRadius: 8, barPercentage: 0.65 }] },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#ccd6f0', font: { size: 10 } } } }, scales: { y: { grid: { color: '#1e2a4a' }, ticks: { color: '#aaa' } }, x: { ticks: { color: '#bbd4ff' } } } }
+    });
+    
+    function updateHeatmapRisk() {
+        if (Math.random() > 0.65) {
+            let newRisk = [...riskData];
+            let hotIdx = [2, 3, 1][Math.floor(Math.random() * 3)];
+            newRisk[hotIdx] = Math.min(100, newRisk[hotIdx] + Math.floor(Math.random() * 12));
+            if (Math.random() > 0.7) newRisk[2] = Math.min(100, newRisk[2] + 7);
+            riskChart.data.datasets[0].data = newRisk;
+            riskChart.update();
+            for (let i = 0; i < newRisk.length; i++) riskData[i] = newRisk[i];
+            if (newRisk[2] > 85) anomalyBox.innerHTML = "🚨 CRITICAL: SE Asia piracy velocity surge +240% — automatic redistribution blocking engaged.";
+        }
+    }
+    setInterval(updateHeatmapRisk, 7000);
+
+    // Leak Simulation (main button)
+    function simulateLeak() {
+        const partners = ['EMEA_Broadcast', 'APAC_StreamHub', 'LATAM_Media', 'MENA_Sports', 'NordicSport'];
+        const randPartner = partners[Math.floor(Math.random() * partners.length)];
+        const clips = ['🏀 Game-winning shot', '⚽ Last minute goal', '🎾 Championship point', '🏈 Super Bowl ad'];
+        const clip = clips[Math.floor(Math.random() * clips.length)];
+        infringements += 38;
+        infringEl.innerText = (infringements / 1000).toFixed(1) + 'k';
+        addAttributionLog(`🔴 LEAK DETECTED: ${clip} — Traced to "${randPartner}" via watermark variant X9-A & audio DNA. Geo clues: ${randPartner === 'EMEA_Broadcast' ? 'Europe' : 'Multiple'}`, 'alert');
+        addTakedownLog(`🚨 Autonomous agent flagged unauthorized upload of "${clip}" on Instagram → DMCA notice generated and sent via API.`);
+        // Increase SE Asia risk
+        let newRisk = [...riskData];
+        newRisk[2] = Math.min(100, newRisk[2] + 9);
+        newRisk[3] = Math.min(100, newRisk[3] + 4);
+        riskChart.data.datasets[0].data = newRisk;
+        riskChart.update();
+        for (let i=0;i<newRisk.length;i++) riskData[i]=newRisk[i];
+        setTimeout(() => { takedowns += 2; takedownEl.innerText = (takedowns / 1000).toFixed(1) + 'k'; addTakedownLog(`✅ Takedown agent: infringing content removed. Compliance verified.`); }, 900);
+    }
+    document.getElementById('simulateLeakBtnMain').addEventListener('click', simulateLeak);
+    document.getElementById('forceAttributionBtn').addEventListener('click', () => {
+        addAttributionLog(`🔍 Running deep forensic scan on all active watermarks... Found 3 unlicensed redistributions.`, 'info');
+        addTakedownLog(`Attribution engine: matched leaked variant to "APAC_StreamHub" via residual LSB watermark.`);
+    });
+
+    // Blockchain verification
+    document.getElementById('verifyLedgerBtn').addEventListener('click', () => {
+        const toast = document.getElementById('ledgerToast');
+        toast.classList.remove('hidden');
+        addAttributionLog(`Ownership verification API called — Fingerprint match: 99.99% | Timestamp immutable on ledger.`, 'info');
+        setTimeout(() => toast.classList.add('hidden'), 3000);
+    });
+    
+    // Global scan button
+    document.getElementById('verifyGlobalBtn').addEventListener('click', () => {
+        addAttributionLog(`🌐 Global scan completed: 2.9M assets tracked across 14 platforms. Anomaly score: 4.2/10.`, 'info');
+        addTakedownLog(`Real-time intelligence: 312 new memes derived from official content — flagged for review.`);
+    });
+    
+    // Meme mutation AI simulation
+    setInterval(() => {
+        if (Math.random() > 0.8) {
+            const mutations = ['GIF with text overlay', 'cropped vertical edit', 'speed-ramped version', 'deepfake audio swap'];
+            const mutType = mutations[Math.floor(Math.random() * mutations.length)];
+            addTakedownLog(`🧬 Content DNA detected "${mutType}" from original clip. Semantic similarity: 91% — auto-flagged.`);
+            infringements += 2;
+            infringEl.innerText = (infringements / 1000).toFixed(1) + 'k';
+        }
+    }, 10000);
+    
+    // Propagation anomaly random spikes
+    setInterval(() => {
+        if (Math.random() > 0.78) {
+            const fakeDomain = `cdn-pirate-${Math.floor(Math.random()*999)}.xyz`;
+            addAttributionLog(`⚠️ Anomaly: sudden +570% traffic from unknown domain ${fakeDomain} — blocking edge CDN.`, 'danger');
+            anomaliesCount += 1;
+            anomalyEl.innerText = anomaliesCount;
+            anomalyBox.innerHTML = `⚠️ Propagation anomaly: ${fakeDomain} detected with unauthorized streaming. Geoblocking engaged.`;
+            setTimeout(() => { anomalyBox.innerHTML = `🚨 Unusual geographic cluster: South America + SEA — coordinated piracy ring detected.`; }, 5000);
+        }
+    }, 13000);
+    
+    // Simulate fan screen recording alerts
+    setInterval(() => {
+        if (Math.random() > 0.85) {
+            screenRecords += Math.floor(Math.random() * 2);
+            screenRecordEl.innerText = screenRecords;
+            addTakedownLog(`📱 Opt-in SDK: screen recording attempt on live match — Injected forensic watermark.`);
+        }
+    }, 9000);
+    
+    // initial animations 
+    console.log("SPECTRA AI — Digital Asset Intelligence fully operational");
+</script>
+</body>
+</html>
